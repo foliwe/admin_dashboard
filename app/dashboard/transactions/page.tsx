@@ -250,9 +250,11 @@ export const columns: ColumnDef<Transaction>[] = [
       const amount = parseFloat(row.getValue("amount"))
       const type = row.original.type
       const isCredit = type === "loan_repayment" || type === "savings_deposit" || type === "fee"
-      const formatted = new Intl.NumberFormat("en-KE", {
+      const formatted = new Intl.NumberFormat("fr-FR", {
         style: "currency",
-        currency: "KES",
+        currency: "XOF",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
       }).format(amount)
       return (
         <div className={`text-right font-medium ${isCredit ? "text-emerald-600" : ""}`}>
@@ -413,9 +415,11 @@ export default function TransactionsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {new Intl.NumberFormat("en-KE", {
+              {new Intl.NumberFormat("fr-FR", {
                 style: "currency",
-                currency: "KES",
+                currency: "XOF",
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
               }).format(totalDisbursed)}
             </div>
           </CardContent>
@@ -428,9 +432,11 @@ export default function TransactionsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-emerald-600">
-              {new Intl.NumberFormat("en-KE", {
+              {new Intl.NumberFormat("fr-FR", {
                 style: "currency",
-                currency: "KES",
+                currency: "XOF",
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
               }).format(totalRepaid)}
             </div>
           </CardContent>

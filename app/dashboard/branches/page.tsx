@@ -1,10 +1,21 @@
 "use client"
 
+import * as React from "react"
 import { Building2, MapPin, Phone, Users, TrendingUp, Wallet, Plus } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 interface Branch {
   id: string
@@ -109,19 +120,67 @@ const branches: Branch[] = [
 ]
 
 function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("en-KE", {
+  return new Intl.NumberFormat("fr-FR", {
     style: "currency",
-    currency: "KES",
+    currency: "XOF",
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(amount)
 }
 
 export default function BranchesPage() {
-  const totalMembers = branches.reduce((acc, b) => acc + b.members, 0)
-  const totalAgents = branches.reduce((acc, b) => acc + b.agents, 0)
-  const totalLoanPortfolio = branches.reduce((acc, b) => acc + b.loanPortfolio, 0)
-  const totalSavings = branches.reduce((acc, b) => acc + b.savingsDeposits, 0)
+  const [branchList, setBranchList] = React.useState<Branch[]>(branches)
+  const [isAddBranchOpen, setIsAddBranchOpen] = React.useState(false)
+  const [formValues, setFormValues] = React.useState({
+    name: "",
+    location: "",
+    phone: "",
+    manager: "",
+    members: "0",
+    agents: "0",
+    monthlyTarget: "0",
+  })
+
+  const totalMembers = branchList.reduce((acc, b) => acc + b.members, 0)
+  const totalAgents = branchList.reduce((acc, b) => acc + b.agents, 0)
+  const totalLoanPortfolio = branchList.reduce((acc, b) => acc + b.loanPortfolio, 0)
+  const totalSavings = branchList.reduce((acc, b) => acc + b.savingsDeposits, 0)
+
+  const handleAddBranch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    const nextId = `BR${String(branchList.length + 1).padStart(3, "0")}`
+    const members = Number(formValues.members) || 0
+    const agents = Number(formValues.agents) || 0
+    const monthlyTarget = Number(formValues.monthlyTarget) || 0
+
+    const newBranch: Branch = {
+      id: nextId,
+      name: formValues.name,
+      location: formValues.location,
+      phone: formValues.phone,
+      manager: formValues.manager,
+      members,
+      agents,
+      loanPortfolio: 0,
+      savingsDeposits: 0,
+      monthlyTarget,
+      monthlyAchieved: 0,
+      status: "active",
+    }
+
+    setBranchList((prev) => [newBranch, ...prev])
+    setIsAddBranchOpen(false)
+    setFormValues({
+      name: "",
+      location: "",
+      phone: "",
+      manager: "",
+      members: "0",
+      agents: "0",
+      monthlyTarget: "0",
+    })
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
@@ -140,9 +199,9 @@ export default function BranchesPage() {
             <Building2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{branches.length}</div>
+            <div className="text-2xl font-bold">{branchList.length}</div>
             <p className="text-xs text-muted-foreground">
-              {branches.filter(b => b.status === "active").length} active
+              {branchList.filter(b => b.status === "active").length} active
             </p>
           </CardContent>
         </Card>
@@ -187,14 +246,125 @@ export default function BranchesPage() {
       {/* Branch Cards */}
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">All Branches</h2>
-        <Button className="gap-2">
+        <Button className="gap-2" onClick={() => setIsAddBranchOpen(true)}>
           <Plus className="h-4 w-4" />
           Add Branch
         </Button>
       </div>
 
+      <Dialog open={isAddBranchOpen} onOpenChange={setIsAddBranchOpen}>
+        <DialogContent className="sm:max-w-192">
+          <form onSubmit={handleAddBranch} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>Add Branch</DialogTitle>
+              <DialogDescription>
+                Register a new branch office and initialize its team details.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="branch-name">Branch Name</Label>
+                <Input
+                  id="branch-name"
+                  value={formValues.name}
+                  onChange={(event) =>
+                    setFormValues((prev) => ({ ...prev, name: event.target.value }))
+                  }
+                  placeholder="Nairobi West Branch"
+                  required
+                />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="branch-location">Location</Label>
+                <Input
+                  id="branch-location"
+                  value={formValues.location}
+                  onChange={(event) =>
+                    setFormValues((prev) => ({ ...prev, location: event.target.value }))
+                  }
+                  placeholder="Kimathi Street, Nairobi"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="branch-phone">Phone</Label>
+                <Input
+                  id="branch-phone"
+                  value={formValues.phone}
+                  onChange={(event) =>
+                    setFormValues((prev) => ({ ...prev, phone: event.target.value }))
+                  }
+                  placeholder="+254 700 000 000"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="branch-manager">Branch Manager</Label>
+                <Input
+                  id="branch-manager"
+                  value={formValues.manager}
+                  onChange={(event) =>
+                    setFormValues((prev) => ({ ...prev, manager: event.target.value }))
+                  }
+                  placeholder="Jane Doe"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="branch-members">Starting Members</Label>
+                <Input
+                  id="branch-members"
+                  type="number"
+                  min={0}
+                  value={formValues.members}
+                  onChange={(event) =>
+                    setFormValues((prev) => ({ ...prev, members: event.target.value }))
+                  }
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="branch-agents">Assigned Agents</Label>
+                <Input
+                  id="branch-agents"
+                  type="number"
+                  min={0}
+                  value={formValues.agents}
+                  onChange={(event) =>
+                    setFormValues((prev) => ({ ...prev, agents: event.target.value }))
+                  }
+                  required
+                />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="branch-target">Monthly Target (XOF)</Label>
+                <Input
+                  id="branch-target"
+                  type="number"
+                  min={0}
+                  step={1000}
+                  value={formValues.monthlyTarget}
+                  onChange={(event) =>
+                    setFormValues((prev) => ({ ...prev, monthlyTarget: event.target.value }))
+                  }
+                  required
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsAddBranchOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">Create Branch</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {branches.map((branch) => {
+        {branchList.map((branch) => {
           const targetProgress = Math.round((branch.monthlyAchieved / branch.monthlyTarget) * 100)
           const isOverTarget = targetProgress >= 100
 

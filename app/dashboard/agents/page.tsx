@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -47,6 +48,22 @@ import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { Label } from "@/components/ui/label"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 export type Agent = {
   id: string
@@ -61,6 +78,9 @@ export type Agent = {
   rating: number
   status: "active" | "inactive" | "on_leave"
   joinDate: string
+  sex: "male" | "female"
+  maritalStatus: "single" | "divorced" | "widowed"
+  childrenBelow18: number
 }
 
 const agents: Agent[] = [
@@ -179,9 +199,9 @@ const agents: Agent[] = [
 ]
 
 function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("en-KE", {
+  return new Intl.NumberFormat("fr-FR", {
     style: "currency",
-    currency: "KES",
+    currency: "XOF",
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(amount)
@@ -373,8 +393,12 @@ export const columns: ColumnDef<Agent>[] = [
               Copy agent ID
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>View profile</DropdownMenuItem>
-            <DropdownMenuItem>View transactions</DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href={`/dashboard/agents/${agent.id}`}>View profile</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href={`/dashboard/agents/${agent.id}/transactions`}>View transactions</Link>
+            </DropdownMenuItem>
             <DropdownMenuItem>Edit details</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-red-600">Deactivate</DropdownMenuItem>
@@ -386,13 +410,29 @@ export const columns: ColumnDef<Agent>[] = [
 ]
 
 export default function AgentsPage() {
+  const [agentsData, setAgentsData] = React.useState<Agent[]>(agents)
+  const [isAddAgentOpen, setIsAddAgentOpen] = React.useState(false)
+  const [agentForm, setAgentForm] = React.useState({
+    name: "",
+    email: "",
+    phone: "",
+    branch: "Nairobi Central",
+    monthlyTarget: "0",
+    status: "active" as Agent["status"],
+    sex: "male" as "male" | "female",
+    maritalStatus: "single" as "single" | "divorced" | "widowed",
+    childrenBelow18: "0",
+    nationalIdFile: null as File | null,
+    photoIdFile: null as File | null,
+  })
+
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
   const [rowSelection, setRowSelection] = React.useState({})
 
   const table = useReactTable({
-    data: agents,
+    data: agentsData,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -410,9 +450,53 @@ export default function AgentsPage() {
     },
   })
 
-  const activeAgents = agents.filter(a => a.status === "active").length
-  const totalMembersServed = agents.reduce((acc, a) => acc + a.membersServed, 0)
-  const avgRating = (agents.reduce((acc, a) => acc + a.rating, 0) / agents.length).toFixed(1)
+  const handleAddAgent = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    const nextId = `AGT${String(agentsData.length + 1).padStart(3, "0")}`
+    const monthlyTarget = Number(agentForm.monthlyTarget) || 0
+
+    const newAgent: Agent = {
+      id: nextId,
+      name: agentForm.name,
+      email: agentForm.email,
+      phone: agentForm.phone,
+      branch: agentForm.branch,
+      membersServed: 0,
+      transactionsToday: 0,
+      monthlyTarget,
+      monthlyAchieved: 0,
+      rating: 0,
+      status: agentForm.status,
+      joinDate: new Date().toISOString().slice(0, 10),
+      sex: agentForm.sex,
+      maritalStatus: agentForm.maritalStatus,
+      childrenBelow18: Number(agentForm.childrenBelow18) || 0,
+    }
+
+    setAgentsData((prev) => [newAgent, ...prev])
+    setIsAddAgentOpen(false)
+    setAgentForm({
+      name: "",
+      email: "",
+      phone: "",
+      branch: "Nairobi Central",
+      monthlyTarget: "0",
+      status: "active",
+      sex: "male",
+      maritalStatus: "single",
+      childrenBelow18: "0",
+      nationalIdFile: null,
+      photoIdFile: null,
+    })
+  }
+
+  const activeAgents = agentsData.filter(a => a.status === "active").length
+  const totalMembersServed = agentsData.reduce((acc, a) => acc + a.membersServed, 0)
+  const avgRating =
+    agentsData.length > 0
+      ? (agentsData.reduce((acc, a) => acc + a.rating, 0) / agentsData.length).toFixed(1)
+      : "0.0"
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
@@ -432,7 +516,7 @@ export default function AgentsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{agents.length}</div>
+            <div className="text-2xl font-bold">{agentsData.length}</div>
             <p className="text-xs text-muted-foreground">{activeAgents} active</p>
           </CardContent>
         </Card>
@@ -455,7 +539,7 @@ export default function AgentsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {agents.reduce((acc, a) => acc + a.transactionsToday, 0)}
+              {agentsData.reduce((acc, a) => acc + a.transactionsToday, 0)}
             </div>
             <p className="text-xs text-muted-foreground">Across all agents</p>
           </CardContent>
@@ -485,13 +569,220 @@ export default function AgentsPage() {
                 View and manage all registered field agents.
               </CardDescription>
             </div>
-            <Button className="gap-2">
+            <Button className="gap-2" onClick={() => setIsAddAgentOpen(true)}>
               <UserPlus className="h-4 w-4" />
               Add Agent
             </Button>
           </div>
         </CardHeader>
         <CardContent>
+          <Dialog open={isAddAgentOpen} onOpenChange={setIsAddAgentOpen}>
+            <DialogContent className="sm:max-w-192">
+              <form onSubmit={handleAddAgent} className="space-y-4">
+                <DialogHeader>
+                  <DialogTitle>Add Agent</DialogTitle>
+                  <DialogDescription>
+                    Create a new field agent profile and assign a branch.
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="max-h-96 space-y-4 overflow-y-auto pr-4">
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="agent-name">Full Name</Label>
+                    <Input
+                      id="agent-name"
+                      value={agentForm.name}
+                      onChange={(event) =>
+                        setAgentForm((prev) => ({ ...prev, name: event.target.value }))
+                      }
+                      placeholder="John Mwangi"
+                      required
+                    />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="agent-email">Email</Label>
+                      <Input
+                        id="agent-email"
+                        type="email"
+                        value={agentForm.email}
+                        onChange={(event) =>
+                          setAgentForm((prev) => ({ ...prev, email: event.target.value }))
+                        }
+                        placeholder="agent@microfinance.co.ke"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="agent-phone">Phone</Label>
+                      <Input
+                        id="agent-phone"
+                        value={agentForm.phone}
+                        onChange={(event) =>
+                          setAgentForm((prev) => ({ ...prev, phone: event.target.value }))
+                        }
+                        placeholder="+254 700 000 000"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label>Sex</Label>
+                      <Select
+                        value={agentForm.sex}
+                        onValueChange={(value: "male" | "female") =>
+                          setAgentForm((prev) => ({ ...prev, sex: value }))
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="male">Male</SelectItem>
+                          <SelectItem value="female">Female</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Marital Status</Label>
+                      <Select
+                        value={agentForm.maritalStatus}
+                        onValueChange={(value: "single" | "divorced" | "widowed") =>
+                          setAgentForm((prev) => ({ ...prev, maritalStatus: value }))
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="single">Single</SelectItem>
+                          <SelectItem value="divorced">Divorced</SelectItem>
+                          <SelectItem value="widowed">Widowed</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="agent-children">Children Below 18</Label>
+                    <Input
+                      id="agent-children"
+                      type="number"
+                      min={0}
+                      value={agentForm.childrenBelow18}
+                      onChange={(event) =>
+                        setAgentForm((prev) => ({ ...prev, childrenBelow18: event.target.value }))
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-3 border-t pt-3">
+                    <p className="text-sm font-medium text-muted-foreground">Documents</p>
+                    <div className="space-y-2">
+                      <Label htmlFor="agent-national-id">National ID</Label>
+                      <Input
+                        id="agent-national-id"
+                        type="file"
+                        accept="image/*,.pdf"
+                        onChange={(event) =>
+                          setAgentForm((prev) => ({
+                            ...prev,
+                            nationalIdFile: event.target.files?.[0] || null,
+                          }))
+                        }
+                        required
+                      />
+                      <p className="text-xs text-muted-foreground">Upload PDF or image file</p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="agent-photo-id">Photo ID</Label>
+                      <Input
+                        id="agent-photo-id"
+                        type="file"
+                        accept="image/*,.pdf"
+                        onChange={(event) =>
+                          setAgentForm((prev) => ({
+                            ...prev,
+                            photoIdFile: event.target.files?.[0] || null,
+                          }))
+                        }
+                        required
+                      />
+                      <p className="text-xs text-muted-foreground">Upload PDF or image file</p>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2 border-t pt-3">
+                    <div className="space-y-2">
+                      <Label>Branch</Label>
+                      <Select
+                        value={agentForm.branch}
+                        onValueChange={(value) =>
+                          setAgentForm((prev) => ({ ...prev, branch: value }))
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select branch" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Nairobi Central">Nairobi Central</SelectItem>
+                          <SelectItem value="Kisumu Branch">Kisumu Branch</SelectItem>
+                          <SelectItem value="Mombasa Branch">Mombasa Branch</SelectItem>
+                          <SelectItem value="Nakuru Branch">Nakuru Branch</SelectItem>
+                          <SelectItem value="Eldoret Branch">Eldoret Branch</SelectItem>
+                          <SelectItem value="Thika Branch">Thika Branch</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Status</Label>
+                      <Select
+                        value={agentForm.status}
+                        onValueChange={(value: Agent["status"]) =>
+                          setAgentForm((prev) => ({ ...prev, status: value }))
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="active">Active</SelectItem>
+                          <SelectItem value="on_leave">On Leave</SelectItem>
+                          <SelectItem value="inactive">Inactive</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="agent-target">Monthly Target (XOF)</Label>
+                    <Input
+                      id="agent-target"
+                      type="number"
+                      min={0}
+                      step={1000}
+                      value={agentForm.monthlyTarget}
+                      onChange={(event) =>
+                        setAgentForm((prev) => ({ ...prev, monthlyTarget: event.target.value }))
+                      }
+                      required
+                    />
+                  </div>
+                </div>
+
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setIsAddAgentOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit">Create Agent</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+
           <div className="flex items-center gap-4 py-4">
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
