@@ -1,0 +1,16 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/dashboard/layout,_N_T_/dashboard/fraud-alerts/layout,_N_T_/dashboard/fraud-alerts/page,_N_T_/dashboard/fraud-alerts"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/dashboard/fraud-alerts/__PAGE__",
+    "/dashboard/fraud-alerts",
+    "/dashboard",
+    "/_index",
+    "/_head"
+  ]
+}

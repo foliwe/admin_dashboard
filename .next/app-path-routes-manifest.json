@@ -1,0 +1,17 @@
+{
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/dashboard/agents/[id]/page": "/dashboard/agents/[id]",
+  "/dashboard/agents/[id]/transactions/page": "/dashboard/agents/[id]/transactions",
+  "/dashboard/agents/page": "/dashboard/agents",
+  "/dashboard/branches/page": "/dashboard/branches",
+  "/dashboard/detail-reports/page": "/dashboard/detail-reports",
+  "/dashboard/fraud-alerts/page": "/dashboard/fraud-alerts",
+  "/dashboard/loans/page": "/dashboard/loans",
+  "/dashboard/members/[id]/page": "/dashboard/members/[id]",
+  "/dashboard/members/page": "/dashboard/members",
+  "/dashboard/page": "/dashboard",
+  "/dashboard/reports/page": "/dashboard/reports",
+  "/dashboard/transactions/page": "/dashboard/transactions",
+  "/page": "/"
+}
